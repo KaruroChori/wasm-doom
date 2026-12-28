@@ -589,6 +589,8 @@ void A_KeenDie (mobj_t* mo)
 void A_Look (mobj_t* actor)
 {
     mobj_t*	targ;
+    if (actor->flags & (MF_AMBIENT | MF_DUMMY))
+        return;
 	
     actor->threshold = 0;	// any shot will wake up
     targ = actor->subsector->sector->soundtarget;
@@ -657,6 +659,13 @@ void A_Look (mobj_t* actor)
 void A_Chase (mobj_t*	actor)
 {
     int		delta;
+    if (actor->flags & MF_AMBIENT)
+        return;
+    if (actor->flags & MF_DUMMY)
+    {
+        P_SetMobjState(actor, actor->info->spawnstate);
+        return;
+    }
 
     if (actor->reactiontime)
 	actor->reactiontime--;

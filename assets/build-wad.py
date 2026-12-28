@@ -28,7 +28,7 @@ def write_wad(lumps, path, magic=b'IWAD'):
 
 # ---------- palette ----------
 stops = {
-    'neutral': [(8,(8,8,9)),(0.22,(26,25,23)),(0.45,(58,54,48)),(0.68,(105,99,88)),(0.86,(162,155,138)),(1.0,(235,229,214))],
+    'neutral': [(0.0,(8,8,9)),(0.22,(26,25,23)),(0.45,(58,54,48)),(0.68,(105,99,88)),(0.86,(162,155,138)),(1.0,(235,229,214))],
     'crimson': [(0.0,(18,7,8)),(0.25,(55,15,17)),(0.5,(100,29,30)),(0.72,(150,52,46)),(0.9,(196,84,66)),(1.0,(235,145,118))],
     'amber':   [(0.0,(20,13,8)),(0.25,(58,38,17)),(0.5,(108,73,29)),(0.72,(164,116,40)),(0.9,(214,168,80)),(1.0,(242,216,150))],
     'olive':   [(0.0,(12,14,12)),(0.25,(32,38,28)),(0.5,(62,70,50)),(0.72,(99,108,80)),(0.9,(146,156,122)),(1.0,(204,210,180))],
@@ -176,6 +176,27 @@ RED=(138,47,47); BRIGHTRED=(190,72,58); AMBER=(176,122,31); GOLD=(214,168,80)
 STEEL=(84,101,114); BLUE=(107,138,160); PALE=(188,201,208)
 
 def pix(x,y,w,h,c): return P(c)
+# Generate a matching COLORMAP for the recoloured palette
+def build_colormap():
+    out=bytearray()
+    for lvl in range(34):
+        if lvl==0 or lvl>=32:
+            out += bytes(range(256))
+            continue
+        t=(lvl-1)/30.0
+        f=max(0.10,1.0-0.88*(t**1.15))
+        for i in range(256):
+            r,g,b=new_pal0[i*3:i*3+3]
+            sr=int(round(r*f)); sg=int(round(g*f)); sb=int(round(b*f))
+            best=0; bd=1<<30
+            for j,(pr,pg,pb) in enumerate(pal0):
+                d=(pr-sr)**2+(pg-sg)**2+(pb-sb)**2
+                if d<bd: bd=d; best=j
+                if d==0: break
+            out.append(best)
+    return bytes(out)
+NEW_COLORMAP=build_colormap()
+
 
 # ---------- texture names etc ----------
 def parse_pnames(data):
@@ -205,8 +226,18 @@ all_tex=tex1+tex2
 tex_dims={t[0]:(t[1],t[2]) for t in all_tex}
 print('textures',len(all_tex), 'tex1',len(tex1))
 
-# E1M1 map lump slice
+# E1M1 map lump slice; preserve the original Freedoom E1M1 to adapt as E1M2
 e1=next(i for i,(n,p) in enumerate(orig_lumps) if n=='E1M1')
+freedoom_map_lumps=[[n,p] for n,p in orig_lumps[e1:e1+11]]
+GARDEN_MAP=os.path.join(os.path.dirname(__file__),'garden-map.wad')
+USE_GARDEN_MAP=os.path.exists(GARDEN_MAP)
+if USE_GARDEN_MAP:
+    g_lumps=read_wad(GARDEN_MAP)
+    g_start=next(i for i,(n,p) in enumerate(g_lumps) if n=='E1M1')
+    g_map=[]
+    for j in range(g_start,min(len(g_lumps),g_start+11)):
+        g_map.append([g_lumps[j][0],g_lumps[j][1]])
+    orig_lumps[e1:e1+11]=g_map
 map_lumps=orig_lumps[e1:e1+11]
 def raw(name):
     for n,p in map_lumps:
@@ -223,6 +254,31 @@ for k in range(0,len(secs),26):
     floor,ceil=struct.unpack_from('<8s8s',secs,k+4)
     for s in (floor,ceil):
         nm=s.rstrip(b'\0').decode('latin1'); map_flats.add(nm)
+def collect_map_textures(lumps):
+    for nm,pl in lumps:
+        if nm=='SIDEDEFS':
+            out=set()
+            for k in range(0,len(pl),30):
+                xo,yo,t,b,m,sec=struct.unpack_from('<hh8s8s8sH',pl,k)
+                for tx in (t,b,m):
+                    txn=tx.rstrip(b'\0').decode('latin1')
+                    if txn and txn!='-': out.add(txn)
+            return out
+    return set()
+# E1M2: optional depot-map.wad override, otherwise adapt Freedoom's E1M1 as E1M2
+DEPOT_MAP=os.path.join(os.path.dirname(__file__),'depot-map.wad')
+DEPOT_CUSTOM=os.path.exists(DEPOT_MAP)
+if DEPOT_CUSTOM:
+    d_lumps=read_wad(DEPOT_MAP)
+    d_start=next((i for i,(n,p) in enumerate(d_lumps) if n in ('E1M2','E1M1')),None)
+    if d_start is None: raise SystemExit('depot-map.wad: no E1M2 or E1M1 marker')
+    depot_lumps=[[d_lumps[j][0],d_lumps[j][1]] for j in range(d_start,min(len(d_lumps),d_start+11))]
+    depot_lumps[0][0]='E1M2'
+else:
+    depot_lumps=[[n,p] for n,p in freedoom_map_lumps]
+    depot_lumps[0][0]='E1M2'
+
+map_tex |= collect_map_textures(freedoom_map_lumps) | collect_map_textures(depot_lumps)
 print('map textures',len(map_tex),'flats',len(map_flats))
 
 anim_prefixes=('BLODGR','SLADRIP','BLODRIP','FIRE','GSTFONT','ROCKRED','BFALL','SFALL','WFALL','DBRAIN')
@@ -230,14 +286,14 @@ anim_names=set()
 for t in all_tex:
     if t[0].startswith(anim_prefixes): anim_names.add(t[0])
 switch_names=set(t[0] for t in all_tex if t[0].startswith('SW1') or t[0].startswith('SW2'))
-custom_tex=set(map_tex) | switch_names | anim_names
+custom_tex=set(map_tex) | switch_names | anim_names | {t[0] for t in all_tex if t[0].startswith('SKY')}
 
 def draw_line(img,w,h,x0,y0,x1,y1,c,thick=1):
     thick=max(1,int(thick)); ci=P(c); x0=int(x0); y0=int(y0); x1=int(x1); y1=int(y1)
     dx=abs(x1-x0); dy=abs(y1-y0); sx=1 if x0<x1 else -1; sy=1 if y0<y1 else -1; err=dx-dy
     while True:
-        for oy in range(-thick//2,thick//2+1):
-            for ox in range(-thick//2,thick//2+1):
+        for oy in range(-((thick-1)//2),thick//2+1):
+            for ox in range(-((thick-1)//2),thick//2+1):
                 xx=x0+ox; yy=y0+oy
                 if 0<=xx<w and 0<=yy<h: img[yy*w+xx]=ci
         if x0==x1 and y0==y1: break
@@ -272,7 +328,10 @@ def make_wall(name,w,h):
     if n.startswith('SKY'):
         for y in range(h):
             t=y/max(1,h-1)
-            c=eval_ramp('steel',0.08+0.38*t)
+            c=eval_ramp('steel',0.06+0.36*t)
+            if t>0.58:
+                k=(t-0.58)/0.42
+                c=tuple(int(c[i]+((176,122,31)[i]-c[i])*k*0.42) for i in range(3))
             for x in range(w): put(x,y,c)
         for i in range(max(10,w*h//360)):
             x=rnd.randrange(w); y=rnd.randrange(max(1,h*3//5))
@@ -601,27 +660,35 @@ def make_flat(name):
                 if 'BLOOD' in n: c=RED if t>.57 else eval_ramp('crimson',0.25+0.3*t)
                 elif 'NUKAGE' in n or 'SLIME' in n: c=MOSS if t>.58 else eval_ramp('olive',0.34+0.34*t)
                 elif 'LAVA' in n: c=GOLD if t>.62 else eval_ramp('amber',0.35+0.28*t)
-                else: c=PALE if t>.68 else eval_ramp('steel',0.28+0.34*t)
+                else:
+                    ripple=0.04*math.sin(x*0.55-y*0.35+wave*2.0)
+                    c=eval_ramp('steel',max(0.16,min(0.82,0.30+0.34*t+ripple)))
+                    if t>0.91: c=eval_ramp('steel',0.78)
                 put(x,y,c)
-        for _ in range(14):
+        for _ in range(16):
             x=rnd.randrange(w); y=rnd.randrange(h)
-            col=CREAM if 'NUKAGE' not in n else MOSS
-            put(x,y,col); put((x+1)%w,y,col)
+            col=eval_ramp('steel',0.85) if 'NUKAGE' not in n else MOSS
+            put(x,y,col)
         return img
     if any(k in n for k in ('GRASS','MOSS','DIRT')):
         for y in range(h):
             for x in range(w):
-                t=0.38+(nrand(n,x//2,y//2,11)-.5)*0.18
+                t=0.46+(nrand(n,x//2,y//2,11)-.5)*0.18
                 put(x,y,eval_ramp('moss' if 'GRASS' in n else 'olive',t))
         for _ in range(90):
             x=rnd.randrange(w); y=rnd.randrange(h)
             hgt=rnd.randint(2,5)
             for k in range(hgt): put(x,(y+k)%h,eval_ramp('moss',0.65))
         if 'GRASS' in n:
-            for _ in range(12):
+            for _ in range(26):
                 x=rnd.randrange(w); y=rnd.randrange(h)
-                c=CREAM if rnd.random()<.7 else (RED if rnd.random()<.7 else GOLD)
+                c=CREAM if rnd.random()<.68 else (RED if rnd.random()<.7 else GOLD)
                 put(x,y,c); put((x+1)%w,y,c); put(x,(y+1)%h,c)
+            for _ in range(5):
+                cx0=rnd.randrange(w); cy0=rnd.randrange(h)
+                for k in range(3):
+                    put((cx0+k)%w,(cy0+k//2)%h,eval_ramp('moss',0.78))
+                    put((cx0+k)%w,(cy0-k//2)%h,eval_ramp('moss',0.58))
         return img
     if any(k in n for k in ('ROCK','RROCK','GRAVEL','MUD','ASH')):
         for y in range(h):
@@ -665,6 +732,37 @@ def make_flat(name):
                 put(x,y,c)
         for gy in range(4,h,16):
             for gx in range(4,w,16): put(gx,gy,CREAM); put(gx+1,gy,STONE)
+        return img
+    if n in ('FLAT1','FLAT5_4'):
+        for y in range(h):
+            for x in range(w):
+                lx=x%16; ly=y%16
+                if lx==0 or ly==0: c=eval_ramp('neutral',0.34)
+                elif lx==1 or ly==1: c=eval_ramp('neutral',0.82)
+                else:
+                    c=eval_ramp('neutral',0.74+(0.055 if ((x//16+y//16)%2) else 0)+(nrand(n,x//2,y//2,21)-.5)*0.035)
+                    if (lx==7 and ly in (7,8)) or (ly==7 and lx==8): c=eval_ramp('moss',0.55)
+                put(x,y,c)
+        for _ in range(2):
+            x=rnd.randrange(w); y=rnd.randrange(h)
+            put(x,y,CREAM if rnd.random()<.5 else GOLD)
+        return img
+    if n in ('FLAT4','FLAT20'):
+        for y in range(h):
+            for x in range(w):
+                bx=x%32; by=y%32
+                if bx<2 or by<2 or bx>=30 or by>=30: c=eval_ramp('neutral',0.52)
+                else:
+                    c=eval_ramp('neutral',0.78+(0.06 if ((x//32+y//32)%2) else 0)+(nrand(n,x//3,y//3,22)-.5)*0.03)
+                    if abs(bx-16)+abs(by-16)<=1: c=GOLD
+                    elif abs(bx-16)+abs(by-16)==2: c=BRIGHTRED
+                    elif abs(bx-16)<=1 and by>4 and by<28: c=eval_ramp('neutral',0.84)
+                    elif abs(by-16)<=1 and bx>4 and bx<28: c=eval_ramp('neutral',0.84)
+                if bx in (0,31) and by in (0,31): c=eval_ramp('moss',0.62)
+                put(x,y,c)
+        for _ in range(8):
+            x=rnd.randrange(w); y=rnd.randrange(h)
+            if (x%32 in (0,1,30,31)) or (y%32 in (0,1,30,31)): put(x,y,eval_ramp('moss',0.66))
         return img
     # concrete / ceramic / AQ floor palette
     style=hash_name(name)%4
@@ -861,8 +959,8 @@ def draw_line(img,w,h,x0,y0,x1,y1,c,thick=1):
     thick=max(1,int(thick)); ci=P(c); x0=int(x0); y0=int(y0); x1=int(x1); y1=int(y1)
     dx=abs(x1-x0); dy=abs(y1-y0); sx=1 if x0<x1 else -1; sy=1 if y0<y1 else -1; err=dx-dy
     while True:
-        for oy in range(-thick//2,thick//2+1):
-            for ox in range(-thick//2,thick//2+1):
+        for oy in range(-((thick-1)//2),thick//2+1):
+            for ox in range(-((thick-1)//2),thick//2+1):
                 xx=x0+ox; yy=y0+oy
                 if 0<=xx<w and 0<=yy<h: img[yy*w+xx]=ci
         if x0==x1 and y0==y1: break
@@ -1218,41 +1316,43 @@ def make_face_patch(olddata, variant, name=''):
         return encode_patch(img,w,h,left,top)
     if name.startswith('STFDEAD'):
         img=[-1]*(w*h)
-        cx=w/2.0; cy=h*0.50; r=min(w,h)*0.34
-        # isometric black box: top, left, right faces
-        top_face=[(cx,cy-r*1.15),(cx+r*0.92,cy-r*0.55),(cx,cy+r*0.05),(cx-r*0.92,cy-r*0.55)]
-        left_face=[(cx-r*0.92,cy-r*0.55),(cx,cy+r*0.05),(cx,cy+r*1.28),(cx-r*0.92,cy+r*0.72)]
-        right_face=[(cx,cy+r*0.05),(cx+r*0.92,cy-r*0.55),(cx+r*0.92,cy+r*0.72),(cx,cy+r*1.28)]
-        poly_pts=lambda pts,c: [img.__setitem__((int(y)*w+int(x)),P(c)) for x,y in pts]
-        def fill_poly(pts,c,ol=DARK):
-            pp=[(float(x),float(y)) for x,y in pts]
-            for yy in range(max(0,int(min(p[1] for p in pp))),min(h-1,int(max(p[1] for p in pp))+1)):
-                for xx in range(max(0,int(min(p[0] for p in pp))),min(w-1,int(max(p[0] for p in pp))+1)):
-                    inside=False; j=len(pp)-1; px=xx+0.5; py=yy+0.5
-                    for i in range(len(pp)):
-                        xi,yi=pp[i]; xj,yj=pp[j]
-                        if ((yi>py)!=(yj>py)) and (px < (xj-xi)*(py-yi)/(yj-yi+1e-9)+xi): inside=not inside
+        def fill_poly(pts,c,ol=None):
+            px=[(float(x),float(y)) for x,y in pts]
+            for yy in range(max(0,int(min(p[1] for p in px))),min(h-1,int(max(p[1] for p in px))+1)):
+                for xx in range(max(0,int(min(p[0] for p in px))),min(w-1,int(max(p[0] for p in px))+1)):
+                    inside=False; j=len(px)-1; fx=xx+0.5; fy=yy+0.5
+                    for i in range(len(px)):
+                        xi,yi=px[i]; xj,yj=px[j]
+                        if ((yi>fy)!=(yj>fy)) and (fx < (xj-xi)*(fy-yi)/(yj-yi+1e-9)+xi): inside=not inside
                         j=i
                     if inside: img[yy*w+xx]=P(c)
-            for i in range(len(pp)):
-                x0,y0=pp[i]; x1,y1=pp[(i+1)%len(pp)]
-                draw_line(img,w,h,x0,y0,x1,y1,ol,1)
-        # ground shadow
-        for yy in range(int(cy+r*0.95),min(h-1,int(cy+r*1.5))):
-            for xx in range(int(cx-r),min(w,int(cx+r)+1)):
-                if (xx-cx)**2/(r*0.95)**2+(yy-(cy+r*1.08))**2/(r*0.32)**2<=1:
-                    img[yy*w+xx]=P(STONE if (xx+yy)%2 else DARK)
-        fill_poly(top_face,(62,59,53),DARK)
-        fill_poly(left_face,(31,30,27),DARK)
-        fill_poly(right_face,(17,16,15),INK)
-        # edge highlight + tiny status LED
-        draw_line(img,w,h,cx,cy+r*0.05,cx,cy+r*1.28,STONE,1)
-        draw_line(img,w,h,cx-r*0.88,cy-r*0.54,cx-r*0.88,cy+r*0.68,DARK,1)
-        draw_line(img,w,h,cx+r*0.84,cy-r*0.50,cx+r*0.84,cy+r*0.64,(40,38,34),1)
-        for dy in range(-1,2):
-            for dx in range(-1,2):
-                if 0<=int(cx+r*0.42+dx)<w and 0<=int(cy+r*0.62+dy)<h:
-                    img[int(cy+r*0.62+dy)*w+int(cx+r*0.42+dx)]=P(BRIGHTRED if dx==0 and dy==0 else RED)
+            if ol is not None:
+                for i in range(len(px)):
+                    x0,y0=px[i]; x1,y1=px[(i+1)%len(px)]
+                    draw_line(img,w,h,x0,y0,x1,y1,ol,1)
+        cx=w//2
+        a=min(10,w//2-2)
+        b=max(4,a//2)
+        side_h=min(11,h-2*b-2)
+        total=2*b+side_h
+        top_y=(h-total)//2
+        cy0=top_y+b
+        pn=(cx,top_y); pe=(cx+a,cy0); ps=(cx,cy0+b); pw=(cx-a,cy0)
+        pe2=(cx+a,cy0+side_h); ps2=(cx,cy0+b+side_h); pw2=(cx-a,cy0+side_h)
+        fill_poly([pn,pe,ps,pw],(72,67,58))
+        fill_poly([pw,ps,ps2,pw2],(35,33,30))
+        fill_poly([ps,pe,pe2,ps2],(17,16,15))
+        # crisp isometric edges
+        for a0,a1 in ((pn,pe),(pe,pe2),(pe2,ps2),(ps2,pw2),(pw2,pw),(pw,pn),(pw,ps),(ps,pe),(ps,ps2)):
+            draw_line(img,w,h,a0[0],a0[1],a1[0],a1[1],INK,1)
+        # subtle top-left highlight
+        draw_line(img,w,h,pw[0]+1,pw[1]-1,pn[0],pn[1]+1,STONE,1)
+        draw_line(img,w,h,pn[0]+1,pn[1]+1,pe[0]-1,pe[1]-1,STONE,1)
+        # clean red status LED on the dark face
+        lx=cx+5; ly=cy0+b//2+side_h//2
+        for dy in (0,1):
+            for dx in (0,1):
+                if 0<=lx+dx<w and 0<=ly+dy<h: img[(ly+dy)*w+lx+dx]=P(BRIGHTRED if dx==0 and dy==0 else RED)
         return encode_patch(img,w,h,left,top)
     state='normal'; pain=0; frame=0
     try:
@@ -1582,7 +1682,7 @@ MENU_LABELS = {
     'M_EPI1':'KNEE-DEEP IN THE DEAD', 'M_EPI2':'THE SHORES OF HELL', 'M_EPI3':'INFERNO', 'M_EPI4':'THY FLESH CONSUMED',
 }
 
-LEVEL_NAMES=['REQUIEM DEPOT','GEAR CATHEDRAL','TOXIN CHOIR','FOUNDRY PSALM','LAMENT NODE','ASH CANTICLE','CORE REQUIEM','WHITE ANOMALY','RELIQUARY']
+LEVEL_NAMES=['REQUIEM GARDEN','REQUIEM DEPOT','TOXIN CHOIR','FOUNDRY PSALM','LAMENT NODE','ASH CANTICLE','CORE REQUIEM','WHITE ANOMALY','RELIQUARY']
 MENU_HEADERS={'M_OPTTTL','M_SKILL','M_EPISOD','M_NEWG','M_DISOPT'}
 MENU_LABELS = {
     'M_DOOM':'MACHINE REQUIEM', 'M_EPISOD':'MOVEMENTS', 'M_RDTHIS':'READ THIS', 'M_OPTION':'OPTIONS',
@@ -2820,9 +2920,14 @@ def make_sfx(name):
     return struct.pack('<BBHI',3,0,sr,len(pcm))+pcm
 
 # ---------- E1M1 decoration placement ----------
-def patch_e1m1_things(payload):
-    verts=raw('VERTEXES'); V=[struct.unpack_from('<hh',verts,i) for i in range(0,len(verts)-3,4)]
-    ld=raw('LINEDEFS'); segs=[]
+def patch_e1m1_things(payload, ml=None):
+    src=ml if ml is not None else map_lumps
+    def getlump(nm):
+        for n,p in src:
+            if n==nm: return p
+        raise KeyError(nm)
+    verts=getlump('VERTEXES'); V=[struct.unpack_from('<hh',verts,i) for i in range(0,len(verts)-3,4)]
+    ld=getlump('LINEDEFS'); segs=[]
     for k in range(0,len(ld),14):
         v1,v2=struct.unpack_from('<HH',ld,k); x1,y1=V[v1]; x2,y2=V[v2]; segs.append((x1,y1,x2,y2))
     def orient(ax,ay,bx,by,cx,cy):
@@ -2875,8 +2980,13 @@ map_marker_re=__import__('re').compile(r'^(E[1-4]M[1-9]|MAP\d\d)$')
 
 # add flower/plant decorations to E1M1 THINGS before emitting the map
 e1_things_idx=next(i for i,(n,p) in enumerate(orig_lumps) if n=='E1M1')+1
-if orig_lumps[e1_things_idx][0]=='THINGS':
+if (not USE_GARDEN_MAP) and orig_lumps[e1_things_idx][0]=='THINGS':
     orig_lumps[e1_things_idx][1]=patch_e1m1_things(orig_lumps[e1_things_idx][1])
+
+# E1M2 (Requiem Depot): custom depot-map.wad if present, else adapted Freedoom E1M1
+e1m2_lumps=[[n,p] for n,p in depot_lumps]
+if (not DEPOT_CUSTOM) and len(e1m2_lumps)>1 and e1m2_lumps[1][0]=='THINGS':
+    e1m2_lumps[1][1]=patch_e1m1_things(e1m2_lumps[1][1], e1m2_lumps)
 
 # find marker indices in original
 marker_idx={}
@@ -2913,7 +3023,7 @@ while i < len(orig_lumps):
     elif name=='PNAMES': payload=pnames_blob
     elif name=='TEXTURE1': payload=tex_blob
     elif name=='TEXTURE2': i+=1; continue
-    elif name=='COLORMAP': payload=payload
+    elif name=='COLORMAP': payload=NEW_COLORMAP
     elif name=='STBAR': payload=encode_patch(make_stbar(),320,32)
     elif name.startswith('STTNUM') and len(name)==7 and name[-1].isdigit():
         payload=make_digit_patch(payload,name[-1],INK)
@@ -2971,8 +3081,9 @@ for n,p in out:
     if n in ('DEMO1','DEMO2','DEMO3','DEMO4','FREEDOOM','FREEDM'):
         removed_music.append(n); continue
     final.append([n,p])
+final.extend(e1m2_lumps)
 audio_dir=os.path.join(os.path.dirname(__file__),'audio')
-for lump,filename in (('LZREQ','requiem.ogg'),('LZLLB','lullaby.ogg')):
+for lump,filename in (('LZREQ','requiem.ogg'),('LZLLB','lullaby.ogg'),('LZFLT','requiem-garden.ogg')):
     ap=os.path.join(audio_dir,filename)
     if not os.path.exists(ap):
         raise SystemExit(f'missing audio asset {ap}')

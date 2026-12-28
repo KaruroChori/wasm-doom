@@ -26,7 +26,7 @@ enum {
 
 static MusicTrack tracks[TRACK_COUNT] = {
     { "LZREQ", NULL, 0, 0, 0, 0 },
-    { "LZLLB", NULL, 0, 0, 0, 0 },
+    { "LZFLT", NULL, 0, 0, 0, 0 },
 };
 static int current_track = -1;
 static double track_pos = 0.0;

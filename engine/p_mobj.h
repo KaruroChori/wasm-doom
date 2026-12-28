@@ -192,7 +192,9 @@ typedef enum
     //  use a translation table for player colormaps
     MF_TRANSLATION  	= 0xc000000,
     // Hmm ???.
-    MF_TRANSSHIFT	= 26
+    MF_TRANSSHIFT	= 26,
+    MF_AMBIENT = 0x10000000,
+    MF_DUMMY = 0x20000000
 
 } mobjflag_t;
 

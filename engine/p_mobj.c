@@ -438,8 +438,41 @@ P_NightmareRespawn (mobj_t* mobj)
 //
 // P_MobjThinker
 //
+static void P_AmbientThink(mobj_t* mo)
+{
+    if (mo->health <= 0) return;
+    if (mo->threshold <= 0)
+    {
+        mo->threshold = 30 + (P_Random() % 60);
+        mo->movedir = P_Random() % 8;
+    }
+    else
+    {
+        mo->threshold--;
+    }
+    if (mo->movedir < 0 || mo->movedir > 7)
+        mo->movedir = P_Random() % 8;
+    mo->angle = (angle_t)mo->movedir << 29;
+    fixed_t step = FRACUNIT * ((mo->type == MT_SERGEANT) ? 2 : 1);
+    int an = mo->angle >> ANGLETOFINESHIFT;
+    fixed_t nx = mo->x + FixedMul(step, finecosine[an]);
+    fixed_t ny = mo->y + FixedMul(step, finesine[an]);
+    if (!P_TryMove(mo, nx, ny))
+    {
+        mo->movedir = P_Random() % 8;
+        mo->threshold = 8 + (P_Random() % 16);
+    }
+    else if (!(mo->flags & MF_FLOAT))
+    {
+        mo->z = mo->floorz;
+    }
+}
+
 void P_MobjThinker (mobj_t* mobj)
 {
+    if (mobj->flags & MF_AMBIENT)
+        P_AmbientThink(mobj);
+
     // momentum movement
     if (mobj->momx
 	|| mobj->momy
@@ -745,6 +778,22 @@ void P_SpawnMapThing (mapthing_t* mthing)
     fixed_t		y;
     fixed_t		z;
 		
+    int custom_kind = 0;
+    {
+        static const int ambient_ids[5] = { 3004, 9, 3001, 3002, 3005 };
+        static const int dummy_ids[5] = { 3004, 9, 3001, 3002, 3003 };
+        if (mthing->type >= 15001 && mthing->type <= 15005)
+        {
+            custom_kind = 1;
+            mthing->type = ambient_ids[mthing->type - 15001];
+        }
+        else if (mthing->type >= 15010 && mthing->type <= 15014)
+        {
+            custom_kind = 2;
+            mthing->type = dummy_ids[mthing->type - 15010];
+        }
+    }
+
     // count deathmatch start positions
     if (mthing->type == 11)
     {
@@ -822,6 +871,20 @@ void P_SpawnMapThing (mapthing_t* mthing)
     
     mobj = P_SpawnMobj (x,y,z, i);
     mobj->spawnpoint = *mthing;
+    if (custom_kind == 1)
+    {
+        mobj->flags &= ~(MF_SHOOTABLE | MF_COUNTKILL | MF_COUNTITEM);
+        mobj->flags |= MF_AMBIENT;
+        mobj->health = 1000000;
+        P_SetMobjState(mobj, mobj->info->seestate);
+    }
+    else if (custom_kind == 2)
+    {
+        mobj->flags &= ~(MF_COUNTKILL | MF_COUNTITEM);
+        mobj->flags |= MF_DUMMY;
+        mobj->health = 400;
+        mobj->target = NULL;
+    }
 
     if (mobj->tics > 0)
 	mobj->tics = 1 + (P_Random () % mobj->tics);

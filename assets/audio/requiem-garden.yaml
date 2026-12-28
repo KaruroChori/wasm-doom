@@ -1,0 +1,492 @@
+name: still garden
+beat: 0.6
+length: 128
+chords:
+- - G2
+  - B2
+  - D3
+  - A3
+- - E2
+  - B2
+  - D3
+  - G3
+- - C2
+  - G2
+  - B2
+  - E3
+- - D2
+  - A2
+  - E3
+  - F#3
+- - B1
+  - F#2
+  - A2
+  - D3
+- - E2
+  - B2
+  - D3
+  - G3
+- - C2
+  - G2
+  - B2
+  - E3
+- - D2
+  - A2
+  - D3
+  - F#3
+voices:
+- name: sine bed
+  instrument: tone
+  gain: 0.072
+  color: '#6f8f78'
+  octave: 0
+  params:
+    type: sine
+    attack: 1.4
+    detune: 0
+  notes:
+  - step: 0
+    len: 17
+    note: G2
+    vel: 0.55
+  - step: 0
+    len: 17
+    note: D3
+    vel: 0.51
+  - step: 16
+    len: 17
+    note: E2
+    vel: 0.55
+  - step: 16
+    len: 17
+    note: B2
+    vel: 0.51
+  - step: 32
+    len: 17
+    note: C2
+    vel: 0.55
+  - step: 32
+    len: 17
+    note: G2
+    vel: 0.51
+  - step: 48
+    len: 17
+    note: D2
+    vel: 0.55
+  - step: 48
+    len: 17
+    note: A2
+    vel: 0.51
+  - step: 64
+    len: 17
+    note: B1
+    vel: 0.55
+  - step: 64
+    len: 17
+    note: F#2
+    vel: 0.51
+  - step: 80
+    len: 17
+    note: E2
+    vel: 0.55
+  - step: 80
+    len: 17
+    note: B2
+    vel: 0.51
+  - step: 96
+    len: 17
+    note: C2
+    vel: 0.55
+  - step: 96
+    len: 17
+    note: G2
+    vel: 0.51
+  - step: 112
+    len: 16
+    note: D2
+    vel: 0.55
+  - step: 112
+    len: 16
+    note: A2
+    vel: 0.51
+- name: upper shimmer
+  instrument: tone
+  gain: 0.038
+  color: '#a8bfae'
+  octave: 0
+  params:
+    type: sine
+    attack: 1.8
+    detune: 2
+  notes:
+  - step: 0
+    len: 17
+    note: G3
+    vel: 0.42
+  - step: 0
+    len: 17
+    note: B3
+    vel: 0.38
+  - step: 0
+    len: 17
+    note: D4
+    vel: 0.33999999999999997
+  - step: 16
+    len: 17
+    note: E3
+    vel: 0.42
+  - step: 16
+    len: 17
+    note: G3
+    vel: 0.38
+  - step: 16
+    len: 17
+    note: B3
+    vel: 0.33999999999999997
+  - step: 32
+    len: 17
+    note: C3
+    vel: 0.42
+  - step: 32
+    len: 17
+    note: E3
+    vel: 0.38
+  - step: 32
+    len: 17
+    note: G3
+    vel: 0.33999999999999997
+  - step: 48
+    len: 17
+    note: D3
+    vel: 0.42
+  - step: 48
+    len: 17
+    note: F#3
+    vel: 0.38
+  - step: 48
+    len: 17
+    note: A3
+    vel: 0.33999999999999997
+  - step: 64
+    len: 17
+    note: B2
+    vel: 0.42
+  - step: 64
+    len: 17
+    note: D3
+    vel: 0.38
+  - step: 64
+    len: 17
+    note: F#3
+    vel: 0.33999999999999997
+  - step: 80
+    len: 17
+    note: E3
+    vel: 0.42
+  - step: 80
+    len: 17
+    note: G3
+    vel: 0.38
+  - step: 80
+    len: 17
+    note: B3
+    vel: 0.33999999999999997
+  - step: 96
+    len: 17
+    note: C3
+    vel: 0.42
+  - step: 96
+    len: 17
+    note: E3
+    vel: 0.38
+  - step: 96
+    len: 17
+    note: G3
+    vel: 0.33999999999999997
+  - step: 112
+    len: 16
+    note: D3
+    vel: 0.42
+  - step: 112
+    len: 16
+    note: F#3
+    vel: 0.38
+  - step: 112
+    len: 16
+    note: A3
+    vel: 0.33999999999999997
+- name: earth drone
+  instrument: tone
+  gain: 0.03
+  color: '#454138'
+  octave: 0
+  params:
+    type: sine
+    attack: 1.8
+    detune: 0
+  notes:
+  - step: 0
+    len: 128
+    note: G2
+    vel: 0.8
+  - step: 0
+    len: 128
+    note: D2
+    vel: 0.5
+- name: sky tones
+  instrument: tone
+  gain: 0.024
+  color: '#b8c9b2'
+  octave: 0
+  params:
+    type: triangle
+    attack: 1.6
+    detune: 1
+  notes:
+  - step: 4
+    len: 12
+    note: G4
+    vel: 0.35
+  - step: 36
+    len: 12
+    note: D4
+    vel: 0.32
+  - step: 68
+    len: 12
+    note: A4
+    vel: 0.3
+  - step: 100
+    len: 14
+    note: E4
+    vel: 0.32
+- name: pond notes
+  instrument: piano
+  gain: 0.09
+  color: '#b7a57a'
+  octave: 0
+  params: {}
+  notes:
+  - step: 1
+    len: 7
+    note: G3
+    vel: 0.28
+  - step: 7
+    len: 8
+    note: D4
+    vel: 0.32
+  - step: 13
+    len: 8
+    note: B3
+    vel: 0.26
+  - step: 18
+    len: 8
+    note: G3
+    vel: 0.27
+  - step: 24
+    len: 9
+    note: D4
+    vel: 0.3
+  - step: 30
+    len: 7
+    note: E3
+    vel: 0.25
+  - step: 33
+    len: 8
+    note: G3
+    vel: 0.26
+  - step: 38
+    len: 9
+    note: C3
+    vel: 0.29
+  - step: 44
+    len: 8
+    note: B3
+    vel: 0.28
+  - step: 48
+    len: 9
+    note: D3
+    vel: 0.29
+  - step: 54
+    len: 8
+    note: F#3
+    vel: 0.27
+  - step: 59
+    len: 8
+    note: A3
+    vel: 0.26
+  - step: 62
+    len: 8
+    note: E4
+    vel: 0.28
+  - step: 66
+    len: 8
+    note: D3
+    vel: 0.27
+  - step: 72
+    len: 9
+    note: B2
+    vel: 0.26
+  - step: 77
+    len: 8
+    note: A3
+    vel: 0.29
+  - step: 81
+    len: 8
+    note: E3
+    vel: 0.27
+  - step: 87
+    len: 9
+    note: B3
+    vel: 0.29
+  - step: 93
+    len: 8
+    note: G3
+    vel: 0.26
+  - step: 98
+    len: 8
+    note: G3
+    vel: 0.26
+  - step: 104
+    len: 9
+    note: C3
+    vel: 0.28
+  - step: 110
+    len: 8
+    note: B3
+    vel: 0.28
+  - step: 113
+    len: 9
+    note: F#3
+    vel: 0.28
+  - step: 119
+    len: 8
+    note: D4
+    vel: 0.29
+  - step: 124
+    len: 9
+    note: D3
+    vel: 0.27
+- name: slow flute
+  instrument: flute
+  gain: 0.062
+  color: '#8fa78e'
+  octave: 0
+  params:
+    vibDepth: 1.0
+    sustain: 0.86
+  notes:
+  - step: 8
+    len: 9
+    note: G4
+    vel: 0.28
+  - step: 24
+    len: 10
+    note: D4
+    vel: 0.25
+  - step: 40
+    len: 9
+    note: E4
+    vel: 0.27
+  - step: 56
+    len: 10
+    note: A4
+    vel: 0.29
+  - step: 72
+    len: 9
+    note: F#4
+    vel: 0.26
+  - step: 88
+    len: 10
+    note: G4
+    vel: 0.28
+  - step: 104
+    len: 9
+    note: E4
+    vel: 0.25
+  - step: 120
+    len: 8
+    note: D4
+    vel: 0.27
+- name: distant bells
+  instrument: bell
+  gain: 0.03
+  color: '#c2a15c'
+  octave: 0
+  params: {}
+  notes:
+  - step: 0
+    len: 10
+    note: G5
+    vel: 0.22
+  - step: 32
+    len: 10
+    note: E5
+    vel: 0.2
+  - step: 64
+    len: 12
+    note: F#5
+    vel: 0.18
+  - step: 96
+    len: 10
+    note: E5
+    vel: 0.21
+  - step: 112
+    len: 8
+    note: D5
+    vel: 0.18
+- name: petal plucks
+  instrument: pluck
+  gain: 0.028
+  color: '#c8c2a4'
+  octave: 1
+  params:
+    attack: 0.014
+  notes:
+  - step: 12
+    len: 4
+    note: D4
+    vel: 0.2
+  - step: 28
+    len: 4
+    note: B3
+    vel: 0.2
+  - step: 44
+    len: 4
+    note: E3
+    vel: 0.2
+  - step: 60
+    len: 4
+    note: F#3
+    vel: 0.2
+  - step: 76
+    len: 4
+    note: D3
+    vel: 0.2
+  - step: 92
+    len: 4
+    note: E3
+    vel: 0.2
+  - step: 108
+    len: 4
+    note: G3
+    vel: 0.2
+  - step: 124
+    len: 4
+    note: D4
+    vel: 0.2
+annotations:
+- start: 0
+  end: 16
+  label: canopy
+- start: 16
+  end: 48
+  label: pond light
+- start: 48
+  end: 80
+  label: open sky
+- start: 80
+  end: 112
+  label: quiet beds
+- start: 112
+  end: 128
+  label: return

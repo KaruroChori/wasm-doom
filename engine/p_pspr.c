@@ -506,12 +506,18 @@ A_Saw
     slope = P_AimLineAttack (player->mo, angle, MELEERANGE+1);
     P_LineAttack (player->mo, angle, MELEERANGE+1, slope, damage);
 
+    {
+	static int last_blade_sfx = -100;
+	if (leveltime - last_blade_sfx >= 12)
+	{
+	    S_StartSound (player->mo, linetarget ? sfx_sawhit : sfx_sawful);
+	    last_blade_sfx = leveltime;
+	}
+    }
     if (!linetarget)
     {
-	S_StartSound (player->mo, sfx_sawful);
 	return;
     }
-    S_StartSound (player->mo, sfx_sawhit);
 	
     // turn to face target
     angle = R_PointToAngle2 (player->mo->x, player->mo->y,
