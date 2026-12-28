@@ -326,6 +326,7 @@ def make_wall(name,w,h):
         draw_line(img,w,h,x0,y0,x1,y1,c,thick)
 
     if n.startswith('SKY'):
+        # 1024-wide panorama: 360 degrees map to one texture width, so only one moon exists.
         for y in range(h):
             t=y/max(1,h-1)
             c=eval_ramp('steel',0.06+0.36*t)
@@ -336,18 +337,63 @@ def make_wall(name,w,h):
         for i in range(max(10,w*h//360)):
             x=rnd.randrange(w); y=rnd.randrange(max(1,h*3//5))
             put(x,y,CREAM if rnd.random()<.6 else PALE)
-        cx=w*0.72; cy=h*0.27; r=max(6,min(w,h)*0.11)
-        for y in range(h):
-            for x in range(w):
-                dx=x-cx; dy=y-cy; d=(dx*dx+dy*dy)**0.5
-                if d<r: put(x,y,CREAM if dx+dy<-r*0.15 else LIGHT)
-                elif d<r+2.0: put(x,y,RED)
-                elif d<r+3.4 and dx>0 and dy>0: put(x,y,GOLD)
+        # distant skyline, kept periodic across the panorama wrap
         for x in range(w):
-            bh=(int(nrand(n,x,0,7)*3)+1)*max(1,h//20)
+            sx=min(x%64,64-(x%64))
+            bh=(int(nrand(n,sx,0,7)*3)+1)*max(1,h//20)
             for y in range(h-bh,h):
                 put(x,y,INK if ((x//6)%2==0) else CHAR)
                 if (x%5==0) and ((y+x)%7==0) and y>h-bh+2: put(x,y,AMBER)
+        # one fractured moon, as if shattered by massive explosions
+        cx=int(w*0.30); cy=int(h*0.30); r=max(12,int(min(w,h)*0.19))
+        for y in range(max(0,cy-r-24),min(h,cy+r+25)):
+            for x in range(max(0,cx-r-24),min(w,cx+r+25)):
+                dx=x-cx; dy=y-cy; d=(dx*dx+dy*dy)**0.5
+                if r*1.15<d<r*1.46 and ((x*3+y*5)%9==0): put(x,y,AMBER if (x+y)%2 else DARK)
+                elif r*1.5<d<r*1.64 and ((x*7+y*3)%17==0): put(x,y,CHAR)
+        gaps=((math.radians(24),), (math.radians(112),), (math.radians(203),), (math.radians(292),))
+        bites=((math.radians(40),math.radians(84),0.58),(math.radians(148),math.radians(178),0.72),(math.radians(247),math.radians(272),0.62))
+        for y in range(max(0,cy-r),min(h,cy+r+1)):
+            for x in range(max(0,cx-r),min(w,cx+r+1)):
+                dx=x-cx; dy=y-cy; rho=(dx*dx+dy*dy)**0.5
+                if rho>r: continue
+                ang=math.atan2(dy,dx)
+                gap=False
+                for gi,(base,) in enumerate(gaps):
+                    jag=math.radians(5.0+7.5*(rho/r))*math.sin(rho*0.42+gi*1.9)
+                    diff=abs((ang-base-jag+math.pi)%(2*math.pi)-math.pi)
+                    if rho>r*0.10 and diff < math.radians(2.4+4.2*(rho/r)):
+                        gap=True; break
+                if not gap:
+                    for a0,a1,inner in bites:
+                        if inner*r<rho<=r and ((ang-a0)%(2*math.pi))<=(a1-a0):
+                            gap=True; break
+                if gap: continue
+                shade=dx*0.5-dy*0.65
+                if shade < -r*0.25: c=LIGHT
+                elif shade > r*0.35: c=STONE
+                else: c=CREAM
+                if (dx+int(r*0.25))**2+(dy+int(r*0.20))**2 < (r*0.24)**2: c=STONE
+                elif (dx-int(r*0.32))**2+(dy-int(r*0.15))**2 < (r*0.17)**2: c=LIGHTSTONE
+                if ((x*13+y*7)%97)<3: c=eval_ramp('neutral',0.86)
+                put(x,y,c)
+        # ember glow on the fracture rims
+        for i in range(64):
+            ang=rnd.random()*math.tau; rad=r*(0.15+0.85*rnd.random())
+            put(int(round(cx+math.cos(ang)*rad)),int(round(cy+math.sin(ang)*rad)),BRIGHTRED if i%3==0 else (AMBER if i%3==1 else GOLD))
+        # ejected moon shards and burning debris
+        for i in range(20):
+            ang=rnd.random()*math.tau; rad=r*(1.12+0.55*rnd.random())
+            sx=int(round(cx+math.cos(ang)*rad)); sy=int(round(cy+math.sin(ang)*rad))
+            sz=max(1,int(r*(0.06+0.11*rnd.random())))
+            for yy in range(sy-sz,sy+sz+1):
+                for xx in range(sx-sz,sx+sz+1):
+                    if abs(xx-sx)+abs(yy-sy)<=sz:
+                        put(xx,yy,CREAM if (xx+yy)%3 else STONE)
+            put(sx+sz+1,sy,INK)
+        for i in range(30):
+            ang=rnd.random()*math.tau; rad=r*(1.0+0.95*rnd.random())
+            put(int(round(cx+math.cos(ang)*rad)),int(round(cy+math.sin(ang)*rad)),GOLD if i%2 else AMBER)
         return img
 
     if n.startswith('SW1') or n.startswith('SW2'):
@@ -613,14 +659,31 @@ def make_wall(name,w,h):
 gen_patch=make_wall('LZGEN',64,64)
 gen_patch_bytes=encode_patch(gen_patch,64,64)
 custom_patch_names={}
+custom_patch_dims={}
+custom_patch_sets={}
 new_patches=[]
 for idx,t in enumerate(all_tex):
     name,w,h,_=t
     if name in custom_tex:
-        pname=f'LZ{idx:05d}'
-        custom_patch_names[name]=pname
-        img=make_wall(name,max(8,w),max(8,h))
-        new_patches.append((pname, encode_patch(img,w,h)))
+        pw,ph=max(8,w),max(8,h)
+        if name.startswith('SKY'):
+            pw=1024
+            img=make_wall(name,pw,ph)
+            pane_w=256
+            pane_list=[]
+            for pi_idx,px in enumerate(range(0,pw,pane_w)):
+                pname=f'LS{idx:04d}{pi_idx}'
+                sub=[img[y*pw+x] for y in range(ph) for x in range(px,px+pane_w)]
+                new_patches.append((pname, encode_patch(sub,pane_w,ph)))
+                pane_list.append((pname,px))
+            custom_patch_sets[name]=pane_list
+            custom_patch_dims[name]=(pw,ph)
+        else:
+            pname=f'LZ{idx:05d}'
+            custom_patch_names[name]=pname
+            img=make_wall(name,pw,ph)
+            new_patches.append((pname, encode_patch(img,pw,ph)))
+            custom_patch_dims[name]=(pw,ph)
 
 # rewrite PNAMES/TEXTURE1
 pnames_new=['LZGEN']+[p for p,_ in new_patches]
@@ -631,14 +694,17 @@ tex_base=4+4*len(all_tex)
 for t in all_tex:
     name,w,h,_=t
     tex_offsets.append(tex_base+len(tex_defs))
-    if name in custom_patch_names:
-        pn=custom_patch_names[name]; pi=pindex[pn]; tw,th=w,h
+    if name in custom_patch_sets:
+        tw,th=custom_patch_dims[name]; patches=custom_patch_sets[name]
+    elif name in custom_patch_names:
+        pn=custom_patch_names[name]; pi=pindex[pn]; tw,th=custom_patch_dims[name]; patches=[(pn,0)]
     else:
-        pi=0; tw,th=64,64
-    # maptexture: name8, masked i32, width i16, height i16, coldir i32, patchcount i16, patch(10)
+        pi=0; tw,th=64,64; patches=[('LZGEN',0)]
+    # maptexture: name8, masked i32, width i16, height i16, coldir i32, patchcount i16, patches(10 each)
     entry=bytearray(name.encode('latin1')[:8].ljust(8,b'\0'))
-    entry += struct.pack('<ihhih',0,tw,th,0,1)
-    entry += struct.pack('<hhHHH',0,0,pi,0,0)
+    entry += struct.pack('<ihhih',0,tw,th,0,len(patches))
+    for pn,ox in patches:
+        entry += struct.pack('<hhHHH',ox,0,pindex[pn],0,0)
     tex_defs += entry
 tex_blob=struct.pack('<I',len(all_tex))+b''.join(struct.pack('<I',o) for o in tex_offsets)+bytes(tex_defs)
 
