@@ -702,6 +702,7 @@ void ST_updateFaceWidget(void)
 	    priority = 9;
 	    st_faceindex = ST_DEADFACE;
 	    st_facecount = 1;
+	    plyr->message = "ENTER // PURGE WORLD";
 	}
     }
 
@@ -866,7 +867,7 @@ void ST_updateWidgets(void)
     //  if (w_ready.data != plyr->readyweapon)
     //  {
     if (weaponinfo[plyr->readyweapon].ammo == am_noammo)
-	w_ready.num = &largeammo;
+	w_ready.num = &plyr->ammo[am_clip];
     else
 	w_ready.num = &plyr->ammo[weaponinfo[plyr->readyweapon].ammo];
     //{

@@ -169,7 +169,7 @@ int16_t *DG_AudioRender(int frames) {
 
     DG_MusicMix(mix_left, mix_right, frames, DG_AUDIO_RATE);
 
-    const float sfx_gain = 0.42f;
+    const float sfx_gain = 0.31f;
     for (int c = 0; c < DG_SFX_CHANNELS; ++c) {
         MixChannel *ch = &mix_channels[c];
         if (!ch->active) continue;

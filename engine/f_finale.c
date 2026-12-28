@@ -35,6 +35,8 @@
 #include "sounds.h"
 
 #include "doomstat.h"
+#include "doomkeys.h"
+#include "g_game.h"
 #include "r_state.h"
 
 typedef enum
@@ -124,6 +126,8 @@ void F_StartFinale (void)
     }
 
     // Find the right screen and set the text and background
+    finaletext = NULL;
+    finaleflat = NULL;
 
     for (i=0; i<arrlen(textscreens); ++i)
     {
@@ -145,6 +149,21 @@ void F_StartFinale (void)
         }
     }
 
+    if (finaletext == NULL)
+    {
+        static char *lz_finale =
+            "SECTOR 01 CLEARED.\n\n"
+            "THE MACHINES HAVE GONE SILENT.\n"
+            "THE REQUIEM IS COMPLETE.\n\n"
+            "LZCC // WASM32-WASI\n"
+            "ENTER // RESTART SECTOR\n";
+        finaletext = lz_finale;
+    }
+    if (finaleflat == NULL)
+    {
+        finaleflat = "CEIL5_1";
+    }
+
     // Do dehacked substitutions of strings
   
     finaletext = DEH_String(finaletext);
@@ -161,6 +180,21 @@ boolean F_Responder (event_t *event)
 {
     if (finalestage == F_STAGE_CAST)
 	return F_CastResponder (event);
+
+    if (event->type == ev_keydown
+     && (event->data1 == KEY_ENTER || event->data1 == KEY_USE))
+    {
+	if (finalestage == F_STAGE_ARTSCREEN)
+	{
+	    G_DeferedInitNew(gameskill, 1, 1);
+	    return true;
+	}
+	if (finalestage == F_STAGE_TEXT)
+	{
+	    finalecount = strlen(finaletext) * TEXTSPEED + TEXTWAIT;
+	    return true;
+	}
+    }
 	
     return false;
 }
@@ -671,14 +705,7 @@ static void F_ArtScreenDrawer(void)
         switch (gameepisode)
         {
             case 1:
-                if (gamemode == retail)
-                {
-                    lumpname = "CREDIT";
-                }
-                else
-                {
-                    lumpname = "HELP2";
-                }
+                lumpname = "ENDPIC";
                 break;
             case 2:
                 lumpname = "VICTORY2";

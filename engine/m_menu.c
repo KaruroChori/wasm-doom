@@ -256,7 +256,7 @@ menu_t  MainDef =
     NULL,
     MainMenu,
     M_DrawMainMenu,
-    97,64,
+    125,66,
     0
 };
 
@@ -287,7 +287,7 @@ menu_t  EpiDef =
     &MainDef,		// previous menu
     EpisodeMenu,	// menuitem_t ->
     M_DrawEpisode,	// drawing routine ->
-    48,63,              // x,y
+    111,64,              // x,y
     ep1			// lastOn
 };
 
@@ -319,7 +319,7 @@ menu_t  NewDef =
     &EpiDef,		// previous menu
     NewGameMenu,	// menuitem_t ->
     M_DrawNewGame,	// drawing routine ->
-    48,63,              // x,y
+    90,58,              // x,y
     hurtme		// lastOn
 };
 
@@ -359,7 +359,7 @@ menu_t  OptionsDef =
     &MainDef,
     OptionsMenu,
     M_DrawOptions,
-    60,37,
+    83,34,
     0
 };
 
@@ -434,7 +434,7 @@ menu_t  SoundDef =
     &OptionsDef,
     SoundMenu,
     M_DrawSound,
-    80,64,
+    88,56,
     0
 };
 
@@ -491,7 +491,7 @@ menu_t  SaveDef =
     &MainDef,
     SaveMenu,
     M_DrawSave,
-    80,54,
+    68,42,
     0
 };
 
@@ -527,12 +527,18 @@ void M_ReadSaveStrings(void)
 //
 // M_LoadGame & Cie.
 //
+static void M_DrawCenteredPatch(const char *name, int y)
+{
+    patch_t *patch = W_CacheLumpName(DEH_String(name), PU_CACHE);
+    int w = SHORT(patch->width);
+    V_DrawPatchDirect((SCREENWIDTH - w) / 2, y, patch);
+}
+
 void M_DrawLoad(void)
 {
     int             i;
 	
-    V_DrawPatchDirect(72, 28, 
-                      W_CacheLumpName(DEH_String("M_LOADG"), PU_CACHE));
+    M_DrawCenteredPatch("M_LOADG", 8);
 
     for (i = 0;i < load_end; i++)
     {
@@ -602,7 +608,7 @@ void M_DrawSave(void)
 {
     int             i;
 	
-    V_DrawPatchDirect(72, 28, W_CacheLumpName(DEH_String("M_SAVEG"), PU_CACHE));
+    M_DrawCenteredPatch("M_SAVEG", 8);
     for (i = 0;i < load_end; i++)
     {
 	M_DrawSaveLoadBorder(LoadDef.x,LoadDef.y+LINEHEIGHT*i);
@@ -833,7 +839,7 @@ void M_DrawReadThis2(void)
 //
 void M_DrawSound(void)
 {
-    V_DrawPatchDirect (60, 38, W_CacheLumpName(DEH_String("M_SVOL"), PU_CACHE));
+    M_DrawCenteredPatch("M_SVOL", 8);
 
     M_DrawThermo(SoundDef.x,SoundDef.y+LINEHEIGHT*(sfx_vol+1),
 		 16,sfxVolume);
@@ -889,8 +895,7 @@ void M_MusicVol(int choice)
 //
 void M_DrawMainMenu(void)
 {
-    V_DrawPatchDirect(94, 2,
-                      W_CacheLumpName(DEH_String("M_DOOM"), PU_CACHE));
+    M_DrawCenteredPatch("M_DOOM", 5);
 }
 
 
@@ -901,8 +906,8 @@ void M_DrawMainMenu(void)
 //
 void M_DrawNewGame(void)
 {
-    V_DrawPatchDirect(96, 14, W_CacheLumpName(DEH_String("M_NEWG"), PU_CACHE));
-    V_DrawPatchDirect(54, 38, W_CacheLumpName(DEH_String("M_SKILL"), PU_CACHE));
+    M_DrawCenteredPatch("M_NEWG", 6);
+    M_DrawCenteredPatch("M_SKILL", 30);
 }
 
 void M_NewGame(int choice)
@@ -929,7 +934,7 @@ int     epi;
 
 void M_DrawEpisode(void)
 {
-    V_DrawPatchDirect(54, 38, W_CacheLumpName(DEH_String("M_EPISOD"), PU_CACHE));
+    M_DrawCenteredPatch("M_EPISOD", 10);
 }
 
 void M_VerifyNightmare(int key)
@@ -2009,7 +2014,13 @@ void M_Drawer (void)
 	return;
 
     if (currentMenu->routine)
+    {
+	if (currentMenu != &ReadDef1 && currentMenu != &ReadDef2)
+	{
+	    V_DrawPatchDirect(0, 0, W_CacheLumpName("LZMENU", PU_CACHE));
+	}
 	currentMenu->routine();         // call Draw routine
+    }
     
     // DRAW MENU
     x = currentMenu->x;

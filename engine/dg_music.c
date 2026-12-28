@@ -89,7 +89,7 @@ static void mix_track(MusicTrack *track, float *left, float *right, int frames, 
     double pos = track_pos;
     int channels = track->channels;
     int length = track->frames;
-    const float volume = 0.24f;
+    const float volume = 0.27f;
     for (int i = 0; i < frames; ++i) {
         int idx = (int)pos;
         if (idx >= length) {

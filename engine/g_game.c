@@ -761,6 +761,16 @@ boolean G_Responder (event_t* ev)
 	return false; 
     } 
 
+    if (gamestate == GS_LEVEL && !menuactive && ev->type == ev_keydown
+        && ev->data1 == KEY_ENTER
+        && players[consoleplayer].playerstate == PST_DEAD)
+    {
+        S_StartSound(NULL, sfx_rxplod);
+        players[consoleplayer].damagecount = 20;
+        players[consoleplayer].playerstate = PST_REBORN;
+        return true;
+    }
+
     if (gamestate == GS_LEVEL) 
     { 
 #if 0 
@@ -1096,6 +1106,7 @@ void G_PlayerReborn (int player)
     p->health = deh_initial_health;     // Use dehacked value
     p->readyweapon = p->pendingweapon = wp_pistol; 
     p->weaponowned[wp_fist] = true; 
+    p->weaponowned[wp_chainsaw] = true; 
     p->weaponowned[wp_pistol] = true; 
     p->ammo[am_clip] = deh_initial_bullets; 
 	 
@@ -1517,7 +1528,14 @@ void G_WorldDone (void)
 } 
  
 void G_DoWorldDone (void) 
-{        
+{
+    char mapname[9];
+    M_snprintf(mapname, sizeof(mapname), "E%iM%i", gameepisode, wminfo.next + 1);
+    if (W_CheckNumForName(mapname) < 0)
+    {
+        gameaction = ga_victory;
+        return;
+    }
     gamestate = GS_LEVEL; 
     gamemap = wminfo.next+1; 
     G_DoLoadLevel (); 

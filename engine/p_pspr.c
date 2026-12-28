@@ -464,15 +464,15 @@ A_Punch
     int		damage;
     int		slope;
 	
-    damage = (P_Random ()%10+1)<<1;
+    damage = (P_Random ()%10+2)*3;
 
     if (player->powers[pw_strength])	
 	damage *= 10;
 
     angle = player->mo->angle;
     angle += (P_Random()-P_Random())<<18;
-    slope = P_AimLineAttack (player->mo, angle, MELEERANGE);
-    P_LineAttack (player->mo, angle, MELEERANGE, slope, damage);
+    slope = P_AimLineAttack (player->mo, angle, MELEERANGE + 24);
+    P_LineAttack (player->mo, angle, MELEERANGE + 24, slope, damage);
 
     // turn to face target
     if (linetarget)
